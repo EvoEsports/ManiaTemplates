@@ -217,7 +217,7 @@ public class ManiaTemplateEngineTest
     public void Components_Markdown_Should_Be_Up_To_Date()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "ManiaTemplates.sln")))
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "ManiaTemplates.slnx")))
         {
             directory = directory.Parent;
         }
