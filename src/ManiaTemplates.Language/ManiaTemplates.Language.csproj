@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- The front end and the emitter: the generator loads it at build time, the runtime compiler at run time. -->
+    <PropertyGroup>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <Nullable>enable</Nullable>
+        <IsPackable>false</IsPackable>
+        <!-- The syntax records document only the parameters whose meaning isn't obvious from the name. -->
+        <NoWarn>$(NoWarn);CS1573</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- C#'s own rules for names, literals and the end of an expression; the generator's host or the compiler brings Roslyn. -->
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" PrivateAssets="all" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="ManiaTemplates.Language.Tests" />
+        <InternalsVisibleTo Include="ManiaTemplates.Generator" />
+        <InternalsVisibleTo Include="ManiaTemplates.Generator.Tests" />
+        <InternalsVisibleTo Include="ManiaTemplates.Compiler" />
+        <InternalsVisibleTo Include="ManiaTemplates.Compiler.Tests" />
+    </ItemGroup>
+
+</Project>

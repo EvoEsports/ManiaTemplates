@@ -5,7 +5,9 @@
   <Folder Name="/samples/">
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/ManiaTemplates.Language/ManiaTemplates.Language.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/ManiaTemplates.Language.Tests/ManiaTemplates.Language.Tests.csproj" />
   </Folder>
 </Solution>
