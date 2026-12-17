@@ -5,11 +5,13 @@
   <Folder Name="/samples/">
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/ManiaTemplates.Compiler/ManiaTemplates.Compiler.csproj" />
     <Project Path="src/ManiaTemplates.Generator/ManiaTemplates.Generator.csproj" />
     <Project Path="src/ManiaTemplates.Language/ManiaTemplates.Language.csproj" />
     <Project Path="src/ManiaTemplates.Runtime/ManiaTemplates.Runtime.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/ManiaTemplates.Compiler.Tests/ManiaTemplates.Compiler.Tests.csproj" />
     <Project Path="tests/ManiaTemplates.Generator.Tests/ManiaTemplates.Generator.Tests.csproj" />
     <Project Path="tests/ManiaTemplates.Language.Tests/ManiaTemplates.Language.Tests.csproj" />
     <Project Path="tests/ManiaTemplates.Runtime.Tests/ManiaTemplates.Runtime.Tests.csproj" />

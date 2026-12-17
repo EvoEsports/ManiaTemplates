@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <IsPackable>true</IsPackable>
+        <PackageId>ManiaTemplates.Compiler</PackageId>
+        <Description>Compiles ManiaTemplates templates given as strings, at run time, into a load context you supply.</Description>
+        <NoWarn>$(NoWarn);NU5100</NoWarn>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+        <!-- The front end travels in this package; the runtime is the package ManiaTemplates.Runtime, a dependency of this one -->
+        <ProjectReference Include="..\ManiaTemplates.Language\ManiaTemplates.Language.csproj" PrivateAssets="all" />
+        <ProjectReference Include="..\ManiaTemplates.Runtime\ManiaTemplates.Runtime.csproj" />
+        <None Include="..\ManiaTemplates.Language\bin\$(Configuration)\netstandard2.0\ManiaTemplates.Language.dll" Pack="true" PackagePath="lib/net10.0" Visible="false" />
+        <None Include="..\ManiaTemplates.Language\bin\$(Configuration)\netstandard2.0\ManiaTemplates.Language.xml" Pack="true" PackagePath="lib/net10.0" Visible="false" />
+        <None Include="..\..\readme.md" Pack="true" PackagePath="" Visible="false" />
+        <InternalsVisibleTo Include="ManiaTemplates.Compiler.Tests" />
+    </ItemGroup>
+
+</Project>
