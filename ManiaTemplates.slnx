@@ -2,4 +2,10 @@
   <Project Path="src/ManiaTemplates/ManiaTemplates.csproj" />
   <Project Path="tests/ManiaTemplates.Host/ManiaTemplates.Host.csproj" />
   <Project Path="tests/ManiaTemplates.Tests/ManiaTemplates.Tests.csproj" />
+  <Folder Name="/samples/">
+  </Folder>
+  <Folder Name="/src/">
+  </Folder>
+  <Folder Name="/tests/">
+  </Folder>
 </Solution>
