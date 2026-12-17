@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- The package ManiaTemplates.Runtime: what the generated code calls. Projects get it through ManiaTemplates. -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <PackageId>ManiaTemplates.Runtime</PackageId>
+        <Description>The runtime of ManiaTemplates: the manialink writer and script assembler that generated templates call.</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="ManiaTemplates.Runtime.Tests" />
+        <None Include="..\..\readme.md" Pack="true" PackagePath="" Visible="false" />
+    </ItemGroup>
+
+</Project>
