@@ -1,370 +1,125 @@
-﻿# ManiaTemplates
+# ManiaTemplates
 
-A XML based template engine to use for creating UI elements in the game Trackmania.
-Components are used to build complex UIs with the limited set of UI elements the game provides.
-This template engine eases the creation of UIs by providing loops, conditional access and properties that data can be
-passed to.
+Manialink templates: XML with C# expressions. A template is compiled to C# that writes the manialink, at build time by a source
+generator or at run time by the compiler. Both use the same front end and emitter, so they agree.
 
-Used in [EvoSC#](https://github.com/EvoEsports/EvoSC-sharp), our new server controller.
-We're using ``.mt`` file extension to discriminate ManiaTemplate from other XML files,
-using `.xml` would work just as well.
+* A template is well-formed XML (`.mt` file). Editors and XML tools work on it; Rider and Visual Studio can treat `*.mt` as XML.
+* Expressions are C#: `{{ score + 1 }}`, `foreach="var player in players"`, `if="score > 3"`.
+* Errors are build errors at the line and column of the `.mt` file, also the C# errors inside expressions.
+* Output is invariant (culture never changes a number) and small: default and empty attributes are left out.
 
-* [Getting started](#getting-started)
-* [Components](#components)
-* [Writing templates](#writing-templates)
-* [Slots](#slots)
-* [ManiaScript](#maniascript)
-* [How it works](#how-it-works)
-* [Editor setup](#editor-setup)
+The language is specified in [`docs/spec-0.1.md`](https://github.com/EvoEsports/ManiaTemplates/blob/main/docs/spec-0.1.md); what changed from 0.0.x is in [`docs/changes-0.1.md`](https://github.com/EvoEsports/ManiaTemplates/blob/main/docs/changes-0.1.md), and how to move a project off the 0.0.x
+engine in [`docs/migration-0.1.md`](https://github.com/EvoEsports/ManiaTemplates/blob/main/docs/migration-0.1.md).
 
 ## Getting started
 
-Register your templates with a `ManiaTemplateEngine` under a key of your choice. To render one, call `RenderAsync` with
-its key and the values for its properties:
+```
+dotnet add package ManiaTemplates            # the generator; brings ManiaTemplates.Runtime
+dotnet add package ManiaTemplates.Compiler   # only if you compile templates at run time
+```
 
-````csharp
-var engine = new ManiaTemplateEngine();
+Every `*.mt` file of the project is a template (and `*.ms` a script resource); nothing else to set up. `Views/Hello.mt`:
 
-//Register the templates when your module loads, the key is used to import and render them
-engine.AddTemplateFromString("MapRow", mapRowTemplate);
-engine.AddTemplateFromString("MapList", mapListTemplate);
-
-//Optional: pre-process the template, so the first render is fast
-await engine.PreProcessAsync("MapList");
-
-//Render the manialink as an XML string, the data fills the properties of the template
-var xml = await engine.RenderAsync("MapList", new { maps = GetMaps(), title = "Maps" });
-````
-
-Depend on `IManiaTemplateEngine` instead of `ManiaTemplateEngine`, e.g. in dependency injection, to mock the engine in
-tests.
-
-The engine is thread-safe. Compiling a template takes a moment, so `PreProcessAsync` and the first `RenderAsync` of a
-template compile it on the thread pool. Pre-processing many templates in parallel speeds up loading:
-
-````csharp
-await Task.WhenAll(templateKeys.Select(key => engine.PreProcessAsync(key)));
-````
-
-Both methods accept a `CancellationToken`, which stops the compilation of the template.
-
-Templates can use the types of the host application. A template of a plugin is added together with the assembly it
-was loaded from and the assemblies containing the types it uses:
-
-````csharp
-engine.AddTemplateFromString("MapList", mapListTemplate, typeof(MapListPlugin).Assembly, typeof(Map).Assembly);
-````
-
-The template is compiled into the load context of its assembly, so it can use the types of collectible load contexts.
-When the load context of one of its assemblies unloads, the template is removed, so the context can be collected.
-Removing or replacing a template also drops the compiled templates importing it.
-
-The data can also be an `IDictionary<string, object?>`.
-Templates embedded in your assembly can be added using `LoadTemplateFromEmbeddedResource` together with your assembly,
-whose load context they are compiled into, see
-[embedded resources](#embedded-resources).
-
-To remove the rendered manialink from the players' screens, send them the empty manialink returned by `Hide`:
-
-````csharp
-var hideXml = engine.Hide("MapList");
-````
-
-Values that every template needs, like the server name, can be set once as global variables:
-
-````csharp
-engine.GlobalVariables["serverName"] = "My server";
-````
-
-````xml
-<label text="{{ serverName }}"/>
-````
-
-## Components
-
-Components are reusable UI elements. Each has a template that defines its markup, and optionally properties that
-receive data. A component can be imported by other components, or rendered on its own.
-
-````xml
+```xml
 <component>
-    <!-- import namespaces -->
-    <using namespace="System.Linq"/>
-
-    <!-- import other components, the key is the one the template was added with -->
-    <import component="DescriptionBox" as="DescriptionBox"/>
-    <import component="Window" as="Wrapper"/>
-
-    <!-- define properties -->
-    <property name="title" type="string"/>
-    <property name="description" type="string" default="No description available."/>
-
-    <!-- create the markup -->
+    <property type="string" name="who"/>
+    <property type="int" name="count" default="3"/>
     <template>
-        <Wrapper foreach="int i in Enumerable.Range(1, 3)">
-            <label if="i > 1" text="{{ title + i }}"/>
-            <DescriptionBox description="{{ description }}"/>
-        </Wrapper>
-    </template>
-</component>
-````
-
-| Node         | Description                                                                                |
-|--------------|--------------------------------------------------------------------------------------------|
-| `<using>`    | Imports a C# namespace, so its types can be used in expressions and property types.        |
-| `<import>`   | Makes a component available as a node with the name given by `as`.                         |
-| `<property>` | Declares a value the component receives. Properties without a `default` are required.     |
-| `<template>` | The markup of the component.                                                               |
-| `<script>`   | Adds [ManiaScript](#maniascript) to the manialink.                                         |
-
-A component is used like any other node, its properties are set using attributes:
-
-````xml
-<DescriptionBox description="Shown in the box"/>
-````
-
-Property names must be valid C# variable names, must not be C# keywords like `class` and must not start with `__`.
-
-### Expressions
-
-Attribute values can contain C# expressions inside `{{ }}`. You can use the properties of the component, the variables
-of surrounding loops and [global variables](#getting-started).
-
-````xml
-<label text="{{ player.Name }}" size="{{ width * 2 }} 5"/>
-<DescriptionBox description="Score: {{ score }}"/>
-````
-
-Properties of type `string` can mix text and expressions, like `description="Score: {{ score }}"`.
-Properties of other types take a single expression, like `width="{{ 12.5 }}"`.
-
-### Fallthrough attributes
-
-Attributes that are not properties of the component are passed on to its root element, provided the template has only
-one. This lets you use regular attributes like `pos` or `size` on your components:
-
-````xml
-<Panel pos="10 20" data-id="{{ id }}"/>
-````
-
-Components with multiple root elements, or a [fragment](#fragments) as root, ignore these attributes.
-
-## Writing templates
-
-### Loops and conditions
-
-Any node, including components, can be repeated or rendered conditionally using these attributes.
-
-| Attribute | Example                           | Description                                                                 |
-|-----------|-----------------------------------|-----------------------------------------------------------------------------|
-| `foreach` | `foreach="int i in numbers"`      | Renders the node for each element. The type of the variables is required.   |
-| `for`     | `for="int i = 0; i < count; i++"` | Renders the node like a C# for loop. The type of the variables is required. |
-| `if`      | `if="i > 1"`                      | Only renders the node if the condition is true.                             |
-| `else-if` | `else-if="i == 1"`                | Continues the condition chain of the preceding node.                        |
-| `else`    | `else=""`                         | Renders the node if no condition of the chain was true.                     |
-
-Inside loops the zero-based iteration index is available as `__index`, nested loops use `__index2`, `__index3` and so
-on. Nested loops must declare variables with different names than their surrounding loops.
-
-`else-if` and `else` nodes must follow a node with an `if` or `else-if` attribute, only comments may be in between.
-
-A node can have either a loop or a condition. To combine them, nest the nodes using a [fragment](#fragments):
-
-````xml
-<label if="maps.Count == 0" text="No maps found."/>
-<!-- List all maps otherwise -->
-<template else="">
-    <label foreach="Map map in maps" text="{{ map.Name }}"/>
-</template>
-````
-
-### Fragments
-
-A `<template>` node inside a template is a fragment: it only renders its children, without producing an element itself.
-Use it to group nodes for loops and conditions:
-
-````xml
-<template foreach="Player player in players">
-    <label text="{{ player.Name }}"/>
-    <label text="{{ player.Score }}"/>
-</template>
-````
-
-Fragments only support loop and condition attributes, any other attribute causes an exception.
-
-## Slots
-
-Slots let whoever uses a component decide what is rendered inside it, like the content of a window.
-A component defines slots using `<slot/>` nodes. Besides the unnamed default slot, it can define named slots:
-
-````xml
-<!-- Panel.mt -->
-<component>
-    <template>
-        <frame>
-            <slot/>
-            <frame pos="0 -50">
-                <slot name="footer"/>
-            </frame>
+        <frame size="40 10">
+            <label text="Hello {{ who }}" pos="2 -2"/>
+            <label foreach="var i in Enumerable.Range(1, count)" text="{{ i }}"/>
         </frame>
     </template>
 </component>
-````
+```
 
-### Filling slots
+The generator writes `HelloTemplate` and `HelloModel` in the namespace `<RootNamespace>.Views` (the folders of the file add to it):
 
-All children of a component node fill the default slot.
-Named slots are filled using `<template slot="name">` nodes, which must be direct children of the component node:
+```csharp
+using ManiaTemplates.Runtime;
 
-````xml
-<Panel>
-    <label text="Rendered in the default slot"/>
+RenderedOutput page = HelloTemplate.Render(new HelloModel { who = "world" });
+string xml = page.Xml;       // <manialink version="3" name="Views.Hello">...
+```
 
-    <template slot="footer">
-        <label if="showFooter" text="Rendered in the footer slot"/>
-        <label else="" text="Rendered otherwise"/>
-    </template>
-</Panel>
-````
+[`samples/Hello`](https://github.com/EvoEsports/ManiaTemplates/blob/main/samples/Hello) is a runnable version, with a template
+compiled at run time as well.
 
-* Each slot can only be filled by one template.
-* Templates for slots the component does not define are ignored.
-* `<template slot>` itself does not support `if` and loops, use them on the contents inside of it.
-* The contents can use the variables available where you use the component, like its properties and loop variables.
+An optional `RenderContext` carries the translations (`t("Key", args)` in an expression; a property named `t` hides it). Numbers
+are written invariant, so attributes stay valid whatever the culture; text for people is formatted in the expression or the model, and `$` of a `string` is escaped (use `FormattedText` for text that has `$` codes on purpose).
 
-### Slot arguments
+## Writing templates
 
-A component can pass values to the contents of its slots. They are available in the contents as variables, named after
-the attributes of the `<slot>`:
-
-````xml
-<!-- Usage -->
-<ItemList items="{{ names }}">
-    <label text="{{ item }} at {{ index }}"/>
-</ItemList>
-````
-
-Here `ItemList` passes `item` and `index` to its slot. The documentation of a component lists the arguments it passes.
-Don't give your own variables the same name as a passed argument, this is rejected.
-
-### Defining slots
-
-Slots support all conditions (`if`, `else-if`, `else`) and loops (`for`, `foreach`) to render them conditionally or
-repeatedly. A slot can also be placed at multiple positions, its contents are rendered at each of them:
-
-````xml
-<!-- ItemList.mt -->
-<component>
-    <property type="List<string>" name="items"/>
-    <property type="bool" name="showFooter"/>
-    <template>
-        <template foreach="string item in items">
-            <slot item="{{ item }}" index="{{ __index }}"/>
-        </template>
-        <slot name="footer" if="showFooter"/>
-    </template>
-</component>
-````
-
-Arguments are attributes of the `<slot>`. Their value must be a single variable available at the slot, like a loop
-variable or a property of the component, written like `item="{{ item }}"`. A slot rendered at multiple positions must
-pass the same arguments at each of them.
+* **Properties:** `<property type="..." name="..." default="..."/>`; without `default` it is required. They are the members of the
+  generated model, and variables in every expression. `<component model="MyType">` uses a type of your own instead.
+* **Expressions:** `{{ expr }}` in attributes and texts. One expression alone keeps its type (`size="{{ w }} {{ h }}"` is text,
+  `width="{{ w }}"` on a component is a `double`). Literal braces: `{{ "{{" }}`. In an attribute `<` and `&` are written `&lt;` and
+  `&amp;`: `if="a &lt; b"`.
+* **Control flow:** `if`, `else-if`, `else`, `foreach` and `for` on any element or component, with C# as the value. Group without
+  an element with `<template if="...">`.
+* **Components:** a capitalised tag is a template of the project or of a referenced library, resolved like a C# type name
+  (own namespace and the ones containing it, then usings; `<Ns.Name>` names it fully); attributes
+  are its properties (type-checked), children fill its slots. `<slot/>` is the default slot, `<slot name="footer"/>` a named one,
+  `<template slot="footer">` fills it. Content sees the caller's variables. A component may use itself.
+* **`<using namespace="..."/>`** for the namespaces expressions and tags need; the project's C# global usings apply too.
 
 ## ManiaScript
 
-Components can include ManiaScript using `<script>` nodes, either inline or from a script registered with
-`engine.AddManiaScriptFromString("key", script)`:
+`<script>` takes its text as CDATA (or a comment) or names a file: `<script resource="Window.ms"/>`. All scripts of all components
+used on a page become one block; `#Include`, `#Const`, `#Struct` are moved to the top and merged, `once="true"` writes a script
+once per page. `{{ expr }}` inserts a value as the content of a ManiaScript string, `{! expr !}` inserts code.
 
-````xml
-<component>
-    <template>
-        <label id="status" text="Loading"/>
-    </template>
+Variables declared `for UI` or `for LocalUser` and the names of custom events get a prefix, so two projects' pages do not meet
+in them (`<script shared="true">` keeps its names). The prefix is the root namespace with `_` for `.` (`App.Ui` → `App_Ui_`),
+or `ManiaTemplatesScriptPrefix` when set.
 
-    <script>
-        main() {
-            // ...
-        }
-    </script>
-    <script resource="Shared.Helpers" once="true"/>
-</component>
-````
+## Actions
 
-With the `once` attribute the script is added only a single time, even if the component is used multiple times.
+A button's action is an expression like any other, so a host can generate typed helpers for its actions and templates call
+them: EvoSC's Ui generates `Actions`, and `action="{{ Actions.QueueAdd(map.Uid) }}"` is checked at build time.
 
-Scripts are rendered inside of an XML comment (`<script><!-- ... --></script>`), so characters like `<` and `>` can be
-used.
+## Component libraries
 
-Scripts can use expressions too. `{{ }}` inserts the value escaped for a ManiaScript string, so use it inside `"..."`.
-`{! !}` inserts the raw value:
+Set `ManiaTemplatesPublic` to `true` and the templates become public classes marked `[MtComponent]`: a project that references
+the library uses them through their namespace (a `<using>`, a global using or the qualified tag), with their properties and
+slots checked. Templates of a plugin stay internal.
 
-````xml
-<component>
-    <property type="string" name="title"/>
-    <property type="int" name="maxPlayers"/>
+## At run time
 
-    <template>
-        <label id="title"/>
-    </template>
+The runtime compiler is the package `ManiaTemplates.Compiler` (it brings Roslyn).
 
-    <script><!--
-        main() {
-            declare Text Title = "{{ title }}";
-            declare Integer MaxPlayers = {! maxPlayers !};
-        }
-    --></script>
-</component>
-````
+```csharp
+using ManiaTemplates.Compiler;
+using ManiaTemplates.Language;   // MtSource, MtDiagnostic
+using ManiaTemplates.Runtime;
 
-Use `{! !}` only for values you control, it is not escaped. Rendering throws an exception if a raw value contains `--`.
-A ManiaLink may contain only one script with a `main()` method.
+var compiled = TemplateCompiler.Compile(
+    [new MtSource("Splits.mt", text)], new CompileOptions(References: [typeof(MyModel).Assembly]), loadContext);
+if (!compiled.Success) { /* compiled.Diagnostics: code, message, file, line, column */ }
+RenderedOutput page = compiled.Render("Splits", new Dictionary<string, object?> { ["who"] = "world" });
+```
 
-`#Include`, `#Const` and `#Struct` directives of all scripts are moved to the top of the ManiaLink, so components can
-share them. Defining the same name twice with a different value throws an exception.
+The templates are compiled with Roslyn into the (collectible) load context you give; the result keeps a weak reference, so
+unloading the context frees them. A later compile can use the components of an earlier one by naming its `Assembly` in
+`References`. `TemplateRegistry` keeps the sources of one owner (`Add`, `Remove`, `Compile`).
 
-## How it works
+## MSBuild properties
 
-Before rendering a template, all components are combined into a
-single [T4 file](https://learn.microsoft.com/en-us/visualstudio/modeling/code-generation-and-t4-text-templates), which
-then is pre-compiled into a C# class.
-Pre-compiling to C# class allows very fast rendering (1-3ms).
+| Property | Meaning |
+|---|---|
+| `ManiaTemplatesPublic` | `true` makes the generated types public (a component library) |
+| `ManiaTemplatesScriptPrefix` | Prefix for shared script variables and custom events; the root namespace with `_` for `.` if not set |
 
-````mermaid
-flowchart LR
-    components(component1.mt, \ncomponent2.mt, \ncomponent3.mt) -->|combine & convert|t4(template.t4)
-    t4 -->|pre compile|cs(template.cs)
-    cs -->|render|out[XML string]
-````
+## Repository
 
-Errors in expressions, like an unknown variable, are reported when the template is compiled. This happens on the first
-render, or when calling `PreProcessAsync`.
+| Project | |
+|---|---|
+| `ManiaTemplates.Language` | XML reader, expression scanner, binder, diagnostics and the emitter (netstandard2.0) |
+| `ManiaTemplates.Generator` | Incremental source generator |
+| `ManiaTemplates.Runtime` | `ManialinkWriter`, `ScriptAssembler`, `RenderContext`; the package `ManiaTemplates.Runtime` |
+| `ManiaTemplates` | The package `ManiaTemplates`: the generator and the build props, depending on `ManiaTemplates.Runtime` |
+| `ManiaTemplates.Compiler` | Run-time compiler; the package `ManiaTemplates.Compiler` |
 
-## Included components
+## Licence
 
-[List of global components](components.md)
-
-## Editor setup
-
-### Recognize mt-files in Rider
-
-* Go to **Editor > File Types**, select *XML* in the recognized file types list.
-* Add *.mt* on the right side.
-
-### Embedded resources
-
-Templates can come from any source, but we usually embed them as resources.
-In Rider, right-click a file, go to **Properties** and select *Embedded Resource* as **Build Action**.
-
-To add a whole directory, add the following to the *.csproj* file:
-
-````xml
-<ItemGroup>
-    <None Remove="Templates\**\*"/>
-    <EmbeddedResource Include="Templates\**\*"/>
-</ItemGroup>
-````
-
-Add embedded files to the engine using their resource path, which also serves as their key:
-
-````csharp
-engine.LoadTemplateFromEmbeddedResource("MyModule.Templates.MapRow.mt", typeof(MyModule).Assembly);
-````
+GPL-3.0-or-later; see [`LICENSE`](https://github.com/EvoEsports/ManiaTemplates/blob/main/LICENSE).
