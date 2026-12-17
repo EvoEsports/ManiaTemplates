@@ -1,0 +1,20 @@
+<Project>
+
+    <!-- The .mt files of the project are the input of the generator -->
+    <ItemGroup>
+        <AdditionalFiles Include="**/*.mt;**/*.ms" Exclude="$(BaseIntermediateOutputPath)**;$(BaseOutputPath)**" />
+    </ItemGroup>
+
+    <PropertyGroup>
+        <ProjectDir Condition="'$(ProjectDir)' == ''">$(MSBuildProjectDirectory)/</ProjectDir>
+    </PropertyGroup>
+
+    <!-- What the generator reads from the build -->
+    <ItemGroup>
+        <CompilerVisibleProperty Include="ProjectDir" />
+        <CompilerVisibleProperty Include="RootNamespace" />
+        <CompilerVisibleProperty Include="ManiaTemplatesPublic" />
+        <CompilerVisibleProperty Include="ManiaTemplatesScriptPrefix" />
+    </ItemGroup>
+
+</Project>

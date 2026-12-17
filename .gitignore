@@ -475,3 +475,6 @@ $RECYCLE.BIN/
 
 # Windows shortcuts
 *.lnk
+
+# Rider workspace (per developer); shared settings are in ManiaTemplates.slnx.DotSettings
+.idea/

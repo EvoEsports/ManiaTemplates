@@ -1,14 +1,13 @@
 <Solution>
-  <Project Path="src/ManiaTemplates/ManiaTemplates.csproj" />
-  <Project Path="tests/ManiaTemplates.Host/ManiaTemplates.Host.csproj" />
-  <Project Path="tests/ManiaTemplates.Tests/ManiaTemplates.Tests.csproj" />
   <Folder Name="/samples/">
+    <Project Path="samples/Hello/Hello.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/ManiaTemplates.Compiler/ManiaTemplates.Compiler.csproj" />
     <Project Path="src/ManiaTemplates.Generator/ManiaTemplates.Generator.csproj" />
     <Project Path="src/ManiaTemplates.Language/ManiaTemplates.Language.csproj" />
     <Project Path="src/ManiaTemplates.Runtime/ManiaTemplates.Runtime.csproj" />
+    <Project Path="src/ManiaTemplates/ManiaTemplates.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ManiaTemplates.Compiler.Tests/ManiaTemplates.Compiler.Tests.csproj" />

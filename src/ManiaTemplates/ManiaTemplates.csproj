@@ -1,28 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+    <!-- The package ManiaTemplates, what a project adds to write templates: the generator with the front end in analyzers and
+         the build props that hand .mt files to it. It compiles nothing; the runtime comes as the dependency
+         ManiaTemplates.Runtime. -->
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
+        <PackageId>ManiaTemplates</PackageId>
+        <Description>Manialink templates: XML with C# expressions, compiled to C# at build time by a source generator.</Description>
+        <IncludeBuildOutput>false</IncludeBuildOutput>
+        <NoWarn>$(NoWarn);NU5128;NU5100</NoWarn>
     </PropertyGroup>
 
     <ItemGroup>
-        <EmbeddedResource Include="Templates\**\*" />
-        <EmbeddedResource Include="ManiaScripts\**" />
-    </ItemGroup>
-
-    <ItemGroup>
-        <None Remove="Templates\**\*" />
-        <None Remove="ManiaScripts\**\*" />
-    </ItemGroup>
-
-    <ItemGroup>
-        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
-        <PackageReference Include="Mono.TextTemplating" Version="3.0.0" />
-    </ItemGroup>
-
-    <ItemGroup>
-        <InternalsVisibleTo Include="ManiaTemplates.Tests" />
+        <ProjectReference Include="..\ManiaTemplates.Runtime\ManiaTemplates.Runtime.csproj" />
+        <ProjectReference Include="..\ManiaTemplates.Generator\ManiaTemplates.Generator.csproj" ReferenceOutputAssembly="false" />
+        <None Include="..\ManiaTemplates.Generator\bin\$(Configuration)\netstandard2.0\ManiaTemplates.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+        <None Include="..\ManiaTemplates.Generator\bin\$(Configuration)\netstandard2.0\ManiaTemplates.Language.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+        <None Include="build\ManiaTemplates.props" Pack="true" PackagePath="build" />
+        <None Include="..\..\readme.md" Pack="true" PackagePath="" Visible="false" />
     </ItemGroup>
 
 </Project>

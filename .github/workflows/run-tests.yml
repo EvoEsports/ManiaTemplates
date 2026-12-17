@@ -1,7 +1,7 @@
 name: Run Tests
 on:
   push:
-    branches: [dev]
+    branches: [main]
   pull_request:
     types: [opened, reopened, edited, synchronize]
 
@@ -27,3 +27,27 @@ jobs:
 
       - name: Run Tests
         run: dotnet test $SOLUTION --configuration Release --no-restore --no-build --verbosity normal
+
+  # The packages as a consumer gets them: packed, restored from a feed, used by a project of their own
+  package_smoke:
+    env:
+      SOLUTION: 'ManiaTemplates.slnx'
+      VERSION: '0.0.0-ci.${{ github.run_number }}'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Pack
+        run: dotnet pack $SOLUTION --configuration Release -p:Version=$VERSION --output artifacts/smoke-feed
+
+      # Packing built the sample from source; its build state would mix with the packages', so it starts clean
+      - name: Build and run a consumer of the packages
+        run: |
+          rm -rf samples/Hello/bin samples/Hello/obj
+          dotnet run --project samples/Hello -p:ManiaTemplatesVersion=$VERSION

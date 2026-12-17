@@ -1,0 +1,21 @@
+<Project>
+
+    <!-- What every project of src shares: the package metadata, the XML docs, and symbols embedded in the assemblies with
+         Source Link, so a debugger steps into the source from the packages without a separate symbol package. -->
+    <PropertyGroup>
+        <Authors>EvoEsports</Authors>
+        <Copyright>EvoEsports</Copyright>
+        <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
+        <PackageProjectUrl>https://github.com/EvoEsports/ManiaTemplates</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/EvoEsports/ManiaTemplates</RepositoryUrl>
+        <PackageTags>trackmania;manialink;maniascript;templates;source-generator</PackageTags>
+        <PackageReadmeFile>readme.md</PackageReadmeFile>
+        <PublishRepositoryUrl>true</PublishRepositoryUrl>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <DebugType>embedded</DebugType>
+        <EmbedUntrackedSources>true</EmbedUntrackedSources>
+        <Deterministic>true</Deterministic>
+        <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    </PropertyGroup>
+
+</Project>

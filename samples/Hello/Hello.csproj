@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- The readme's example as a program. In the solution it uses the projects of this repository. With ManiaTemplatesVersion
+         set it uses the packages of that version from artifacts/smoke-feed (smoke.nuget.config): CI packs the solution and
+         runs this program, so the packages are checked as a consumer gets them. -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <IsPackable>false</IsPackable>
+        <RestoreConfigFile Condition="'$(ManiaTemplatesVersion)' != ''">$(MSBuildThisFileDirectory)smoke.nuget.config</RestoreConfigFile>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(ManiaTemplatesVersion)' != ''">
+        <PackageReference Include="ManiaTemplates" Version="$(ManiaTemplatesVersion)" />
+        <PackageReference Include="ManiaTemplates.Compiler" Version="$(ManiaTemplatesVersion)" />
+    </ItemGroup>
+
+    <!-- What the packages bring, from source: the runtime and the compiler, the generator with the language as analyzers, and
+         the package's build properties. -->
+    <ItemGroup Condition="'$(ManiaTemplatesVersion)' == ''">
+        <ProjectReference Include="..\..\src\ManiaTemplates.Runtime\ManiaTemplates.Runtime.csproj" />
+        <ProjectReference Include="..\..\src\ManiaTemplates.Compiler\ManiaTemplates.Compiler.csproj" />
+        <!-- MtSource of the compiler's API; the package carries it inside ManiaTemplates.Compiler -->
+        <ProjectReference Include="..\..\src\ManiaTemplates.Language\ManiaTemplates.Language.csproj" />
+        <ProjectReference Include="..\..\src\ManiaTemplates.Generator\ManiaTemplates.Generator.csproj;..\..\src\ManiaTemplates.Language\ManiaTemplates.Language.csproj"
+                          ReferenceOutputAssembly="false" OutputItemType="Analyzer" />
+    </ItemGroup>
+    <Import Project="..\..\src\ManiaTemplates\build\ManiaTemplates.props" Condition="'$(ManiaTemplatesVersion)' == ''" />
+
+</Project>
