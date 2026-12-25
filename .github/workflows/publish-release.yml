@@ -29,7 +29,7 @@ jobs:
 
       # Without --no-build the tests would build again without the version, and the packages would carry its assemblies.
       - name: Run Tests
-        run: dotnet test $SOLUTION --configuration Release --no-build --verbosity normal
+        run: dotnet test --solution $SOLUTION --configuration Release --no-build --verbosity normal
 
       - name: Nuget Pack
         run: dotnet pack $SOLUTION /p:Version=${{github.ref_name}} -c Release --no-build --output package/
